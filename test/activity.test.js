@@ -1228,7 +1228,7 @@ describe("Módulo Activity (Painel de Vôo)", () => {
         ]);
     }
 
-    it("menu ⋮ tem a opção Concluir atividade, exceto para a atividade já concluída", async () => {
+    it("menu ⋮ tem a opção Concluir atividade, exceto se já concluída ou recorrente", async () => {
         mockStatusesWithCompleted();
         mock.method(Activity, "countActivities", async () => 2);
         const base = {
@@ -1240,6 +1240,13 @@ describe("Módulo Activity (Painel de Vôo)", () => {
         mock.method(Activity, "selectActivities", async () => [
             { ...base, id: 5, description: "Revisar contrato", status: 2 },
             { ...base, id: 6, description: "Enviar relatório", status: 3 },
+            {
+                ...base,
+                id: 7,
+                description: "Pagar aluguel",
+                status: 2,
+                recurrence_rule: "FREQ=MONTHLY;BYMONTHDAY=20",
+            },
         ]);
 
         const res = await request(app).get("/cms-Activity-Q?status=all").expect(200);
@@ -1249,6 +1256,10 @@ describe("Módulo Activity (Painel de Vôo)", () => {
             /data-target="#completeModal"\s*data-activity-id="5"[\s\S]*?data-status-name="Em andamento"/,
         );
         assert.doesNotMatch(res.text, /data-target="#completeModal"\s*data-activity-id="6"/);
+        // Recorrente: só "Concluir ocorrência"
+        assert.doesNotMatch(res.text, /data-target="#completeModal"\s*data-activity-id="7"/);
+        assert.match(res.text, /data-target="#occurrenceModal"\s*data-activity-id="7"/);
+        assert.doesNotMatch(res.text, /data-target="#occurrenceModal"\s*data-activity-id="5"/);
         assert.match(res.text, /<\/i> Concluir atividade\s*<\/button>/);
         assert.match(res.text, /id="completeModal"/);
         assert.match(
@@ -1263,6 +1274,7 @@ describe("Módulo Activity (Painel de Vôo)", () => {
 
     it("Concluir atividade grava o status Concluído do cadastro", async () => {
         mockStatusesWithCompleted();
+        mock.method(Activity, "selectActivityById", async () => ({ id: 5, recurrence_rule: null }));
         const update = mock.method(Activity, "updateActivityStatus", async () => 1);
 
         const res = await request(app)
@@ -1278,6 +1290,7 @@ describe("Módulo Activity (Painel de Vôo)", () => {
 
     it("Concluir atividade sem status Concluído no cadastro não altera nada", async () => {
         mockLookupsWithStatuses();
+        mock.method(Activity, "selectActivityById", async () => ({ id: 5, recurrence_rule: null }));
         const update = mock.method(Activity, "updateActivityStatus", async () => 1);
 
         const res = await request(app).post("/cms-Activity-S/5/concluir").expect(303);
@@ -1295,8 +1308,23 @@ describe("Módulo Activity (Painel de Vôo)", () => {
 
     it("retorna 404 ao concluir atividade inexistente", async () => {
         mockStatusesWithCompleted();
-        mock.method(Activity, "updateActivityStatus", async () => 0);
+        mock.method(Activity, "selectActivityById", async () => null);
+        const update = mock.method(Activity, "updateActivityStatus", async () => 0);
         await request(app).post("/cms-Activity-S/999/concluir").expect(404);
+        assert.equal(update.mock.callCount(), 0);
+    });
+
+    it("Concluir atividade recusa atividade recorrente (só Concluir ocorrência)", async () => {
+        mockStatusesWithCompleted();
+        mock.method(Activity, "selectActivityById", async () => ({
+            id: 7,
+            recurrence_rule: "FREQ=MONTHLY;BYMONTHDAY=20",
+        }));
+        const update = mock.method(Activity, "updateActivityStatus", async () => 1);
+
+        const res = await request(app).post("/cms-Activity-S/7/concluir").expect(303);
+        assert.equal(update.mock.callCount(), 0);
+        assert.equal(res.headers.location, "/cms-Activity-Q?msg=recurringComplete");
     });
 
     it("não altera o status para um status inexistente no cadastro", async () => {

@@ -92,6 +92,10 @@ const MESSAGES = {
         text: "Status inválido. Selecione um status do cadastro de Status de Atividade.",
     },
     completed: { alertType: "alert-success", text: "Atividade concluída com sucesso." },
+    recurringComplete: {
+        alertType: "alert-warning",
+        text: 'Atividade recorrente: use "Concluir ocorrência" para avançar para a próxima data.',
+    },
     noCompletedStatus: {
         alertType: "alert-danger",
         text: 'Não há um status "Concluído" ativo no cadastro de Status de Atividade.',
@@ -1203,7 +1207,17 @@ module.exports = {
     async completeActivityPage(req, res) {
         const id = parseId(req.params.id);
         const returnTo = req.body?.returnTo;
-        const lookups = await loadLookupOptions();
+        const [activity, lookups] = await Promise.all([
+            Activity.selectActivityById(id),
+            loadLookupOptions(),
+        ]);
+        if (!activity) {
+            throw new HttpError(404, "Atividade não encontrada.");
+        }
+        // Recorrente: só "Concluir ocorrência" (avança para a próxima data)
+        if (activity.recurrence_rule) {
+            return res.redirect(303, returnToListUrl(returnTo, "recurringComplete"));
+        }
         const completed = findCompletedStatus(lookups.activityStatuses);
         if (!completed) {
             return res.redirect(303, returnToListUrl(returnTo, "noCompletedStatus"));

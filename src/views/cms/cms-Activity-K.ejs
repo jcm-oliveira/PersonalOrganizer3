@@ -22,13 +22,6 @@
                     <dt class="col-5 text-muted font-weight-normal">Novo status</dt>
                     <dd class="col-7 font-weight-bold mb-0">Concluído</dd>
                 </dl>
-                <%# Atividade recorrente: concluir encerra a série (para só a ocorrência, há outra opção) %>
-                <div class="alert alert-warning small mt-3 mb-0" data-field="recurring-warning" hidden>
-                    <i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i>
-                    Esta atividade se repete (<span data-field="recurrence"></span>). Ao concluí-la, ela sai da
-                    rotina com todas as próximas ocorrências. Para concluir só a ocorrência atual, use
-                    <strong>Concluir ocorrência</strong>.
-                </div>
                 <input type="hidden" name="returnTo" value="<%= returnTo %>">
             </div>
             <div class="modal-footer">

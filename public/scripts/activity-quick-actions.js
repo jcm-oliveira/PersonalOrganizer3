@@ -156,9 +156,6 @@
         onModalShow("completeModal", (form, button) => {
             form.querySelector('[data-field="status-name"]').textContent =
                 button.getAttribute("data-status-name") || "-";
-            const recurrence = button.getAttribute("data-recurrence") || "";
-            form.querySelector('[data-field="recurrence"]').textContent = recurrence;
-            form.querySelector('[data-field="recurring-warning"]').hidden = !recurrence;
         });
     }
 

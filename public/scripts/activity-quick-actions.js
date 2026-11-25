@@ -74,12 +74,22 @@
     // algo falhar, recarrega a consulta.
     function updateMoveButtons(list) {
         const items = [...list.querySelectorAll(":scope > li")];
+        // As setas só movem dentro do mesmo grupo de status (Em andamento, Pendente...)
+        const rank = (item) => item?.dataset.statusRank;
         items.forEach((item, index) => {
             const up = item.querySelector('[data-move="up"]');
             const down = item.querySelector('[data-move="down"]');
-            if (up) up.disabled = index === 0 && list.dataset.firstPage === "true";
+            const prev = items[index - 1];
+            const next = items[index + 1];
+            if (up) {
+                up.disabled =
+                    (index === 0 && list.dataset.firstPage === "true") ||
+                    (prev !== undefined && rank(prev) !== rank(item));
+            }
             if (down) {
-                down.disabled = index === items.length - 1 && list.dataset.lastPage === "true";
+                down.disabled =
+                    (index === items.length - 1 && list.dataset.lastPage === "true") ||
+                    (next !== undefined && rank(next) !== rank(item));
             }
         });
     }

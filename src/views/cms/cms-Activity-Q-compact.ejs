@@ -19,8 +19,15 @@
             %>
             <ul class="activity-compact list-unstyled mb-0"
                 <% if (canSort) { %>data-sortable-list data-first-page="<%= isFirstPage %>" data-last-page="<%= isLastPage %>"<% } %>>
-                <% block.activities.forEach((act, index) => { %>
-                    <li class="activity-compact__item"
+                <% block.activities.forEach((act, index) => {
+                    // Ordem: Em andamento, Pendente, Concluído, Cancelado e demais (status_rank).
+                    // As setas só movem dentro do grupo: na borda do grupo, ficam desativadas.
+                    const prev = block.activities[index - 1];
+                    const next = block.activities[index + 1];
+                    const groupStartsHere = prev && prev.status_rank !== act.status_rank;
+                    const groupEndsHere = next && next.status_rank !== act.status_rank;
+                %>
+                    <li class="activity-compact__item" data-status-rank="<%= act.status_rank ?? '' %>"
                         <% if (act.life_sphere_color) { %>data-sphere-color="<%= act.life_sphere_color %>"<% } %>>
                         <div class="activity-compact__body">
                             <a href="/cms-Activity-V/<%= act.id %>" class="activity-desc-link" data-activity-view="<%= act.id %>">
@@ -40,8 +47,8 @@
                                 act,
                                 move: canSort
                                     ? {
-                                          upDisabled: isFirstPage && index === 0,
-                                          downDisabled: isLastPage && index === block.activities.length - 1,
+                                          upDisabled: (isFirstPage && index === 0) || groupStartsHere,
+                                          downDisabled: (isLastPage && index === block.activities.length - 1) || groupEndsHere,
                                       }
                                     : null,
                             }) %>

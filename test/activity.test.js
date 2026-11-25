@@ -587,9 +587,15 @@ describe("Módulo Activity (Painel de Vôo)", () => {
             /ORDER BY next_activity_date IS NULL, next_activity_date ASC, scheduled_time IS NULL, scheduled_time ASC, id DESC/,
         );
 
-        // Blocos OS e Compras continuam na sequência manual (setas)
+        // Blocos OS e Compras: grupo do status (Em andamento, Pendente, Concluído,
+        // Cancelado, demais) e, dentro dele, a sequência manual (setas)
         await Activity.selectActivities({ status: null, limit: 50, offset: 0, manualOrder: true });
-        assert.match(query.mock.calls[1].arguments[0], /ORDER BY sort_order ASC, id ASC/);
+        const sql = query.mock.calls[1].arguments[0];
+        assert.match(sql, /ORDER BY status_rank ASC, sort_order ASC, id ASC/);
+        assert.match(
+            sql,
+            /WHEN 'Em andamento' THEN 1\s*WHEN 'Pendente' THEN 2\s*WHEN 'Concluído' THEN 3[\s\S]*WHEN 'Cancelado' THEN 4[\s\S]*ELSE 5/,
+        );
     });
 
     it("farol usa o horário de Brasília, independente do fuso do servidor", () => {
@@ -894,6 +900,41 @@ describe("Módulo Activity (Painel de Vôo)", () => {
         assert.deepEqual(arrows, ["up:off", "down", "up", "down:off"]);
         assert.match(shopping, /<\/i> Subir\s*<\/button>[\s\S]*?<\/i> Descer\s*<\/button>/);
         assert.match(shopping, /action="\/cms-Activity-M\/31"/);
+    });
+
+    it("blocos OS e Compras: agrupados por status e setas só dentro do grupo", async () => {
+        mock.method(Activity, "countActivities", async () => 3);
+        const item = (id, description, status_rank) => ({
+            id,
+            description,
+            activity_type: "Ordem de Serviço",
+            status: 1,
+            status_rank,
+        });
+        // O model já devolve na ordem do grupo: Em andamento (1), Pendente (2)...
+        mock.method(Activity, "selectActivities", async ({ activityTypeIn }) =>
+            activityTypeIn?.[0] === "Ordem de Serviço"
+                ? [
+                      item(41, "Pintar portão", 1),
+                      item(42, "Trocar torneira", 2),
+                      item(43, "Limpar calha", 2),
+                  ]
+                : [],
+        );
+
+        const res = await request(app).get("/cms-Activity-Q").expect(200);
+        const service = res.text.match(
+            /aria-labelledby="activityBlock-service">([\s\S]*?)<\/section>/,
+        )[1];
+        assert.deepEqual(
+            [...service.matchAll(/data-status-rank="(\d*)"/g)].map((m) => m[1]),
+            ["1", "2", "2"],
+        );
+        const arrows = [...service.matchAll(/data-move="(up|down)"\s*(disabled)?>/g)].map(
+            (m) => `${m[1]}${m[2] ? ":off" : ""}`,
+        );
+        // 41 é o único Em andamento; 42 e 43 trocam entre si
+        assert.deepEqual(arrows, ["up:off", "down:off", "up:off", "down", "up", "down:off"]);
     });
 
     it("mensagem após uma ação tem botão de fechar e fecha sozinha após 5 segundos", async () => {

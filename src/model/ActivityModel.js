@@ -123,14 +123,28 @@ function buildWhere({
 //                     SELECT
 //------------------------------------------------
 
+// Grupo do status nos blocos OS e Compras: Em andamento, Pendente, Concluído, Cancelado e,
+// por último, os demais. Pelo nome do cadastro de Status de Atividade (a collation
+// utf8mb4_unicode_ci ignora maiúsculas e acentos: "Concluido" = "Concluído").
+const STATUS_RANK_SQL = `COALESCE((
+    SELECT CASE s.name
+        WHEN 'Em andamento' THEN 1
+        WHEN 'Pendente' THEN 2
+        WHEN 'Concluído' THEN 3 WHEN 'Concluída' THEN 3
+        WHEN 'Cancelado' THEN 4 WHEN 'Cancelada' THEN 4
+        ELSE 5 END
+    FROM activity_status s WHERE s.id = activity.status
+), 5)`;
+
 // Critérios de filtro: ver buildWhere (status, busca, esfera, ..., todayStr, overdueTime).
-// manualOrder: sequência definida pelas setas (blocos OS e Compras). Senão, pela data e,
+// manualOrder (blocos OS e Compras): pelo grupo do status (STATUS_RANK_SQL) e, dentro do
+// grupo, pela sequência definida pelas setas. Senão, pela data e,
 // no mesmo dia, pelo horário: primeiro as com horário (da mais cedo para a mais tarde),
 // depois as sem horário; atividades sem data ficam no fim.
 async function selectActivities({ limit, offset, manualOrder = false, ...criteria }) {
     const { where, values } = buildWhere(criteria);
     const orderBy = manualOrder
-        ? "sort_order ASC, id ASC"
+        ? "status_rank ASC, sort_order ASC, id ASC"
         : "next_activity_date IS NULL, next_activity_date ASC, scheduled_time IS NULL, scheduled_time ASC, id DESC";
 
     const sql = `
@@ -150,6 +164,7 @@ async function selectActivities({ limit, offset, manualOrder = false, ...criteri
             notify_before_minutes,
             notes,
             status,
+            ${STATUS_RANK_SQL} AS status_rank,
             created_at,
             updated_at
         FROM activity
@@ -496,13 +511,15 @@ async function updateNextActivityDate(id, nextActivityDate) {
 
 /**
  * Setas dos blocos OS e Compras: troca a posição da atividade com a vizinha (anterior
- * em "up", seguinte em "down") do mesmo Tipo de Atividade, na sequência manual.
- * Retorna false quando não há atividade ou vizinha (já é a primeira/última).
+ * em "up", seguinte em "down") do mesmo Tipo de Atividade e do mesmo grupo de status
+ * (STATUS_RANK_SQL), na sequência manual.
+ * Retorna false quando não há atividade ou vizinha (já é a primeira/última do grupo).
  */
 async function moveActivity(id, direction) {
     return withTransaction(async (conn) => {
         const [[current]] = await conn.query(
-            "SELECT id, activity_type, sort_order FROM activity WHERE id = ? AND excluded = 0 FOR UPDATE",
+            `SELECT id, activity_type, sort_order, ${STATUS_RANK_SQL} AS status_rank
+             FROM activity WHERE id = ? AND excluded = 0 FOR UPDATE`,
             [id],
         );
         if (!current) return false;
@@ -510,12 +527,18 @@ async function moveActivity(id, direction) {
         const up = direction === "up";
         const [[neighbor]] = await conn.query(
             `SELECT id, sort_order FROM activity
-             WHERE excluded = 0 AND activity_type = ?
+             WHERE excluded = 0 AND activity_type = ? AND ${STATUS_RANK_SQL} = ?
                AND (sort_order ${up ? "<" : ">"} ? OR (sort_order = ? AND id ${up ? "<" : ">"} ?))
              ORDER BY sort_order ${up ? "DESC" : "ASC"}, id ${up ? "DESC" : "ASC"}
              LIMIT 1
              FOR UPDATE`,
-            [current.activity_type, current.sort_order, current.sort_order, current.id],
+            [
+                current.activity_type,
+                current.status_rank,
+                current.sort_order,
+                current.sort_order,
+                current.id,
+            ],
         );
         if (!neighbor) return false;
 

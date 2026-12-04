@@ -98,10 +98,12 @@ describe("Módulo Activity (Painel de Vôo)", () => {
             res.text,
             /<span class="activity-daylist__type-status">[\s\S]*?activity-status-badge--inline/,
         );
-        assert.doesNotMatch(
+        // Farol abaixo do horário (sem coluna própria), para o título ganhar espaço
+        assert.match(
             res.text,
-            /<td class="activity-daylist__badges">(?:(?!<\/td>)[\s\S])*activity-status-badge/,
+            /<td class="activity-daylist__time">(?:(?!<\/td>)[\s\S])*<span class="c-dayprox activity-daylist__light" title="Farol">\s*<span class="badge badge-danger">ATRASADO<\/span>/,
         );
+        assert.doesNotMatch(res.text, /activity-daylist__badges/);
         // Editar leva a consulta de origem: salvar volta para ela
         // (sem filtros: a consulta volta sem parâmetros)
         assert.match(res.text, /href="\/cms-Activity-U\/1\?returnTo=%2Fcms-Activity-Q"/);

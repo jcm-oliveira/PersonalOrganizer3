@@ -291,12 +291,19 @@ h5,
 .activity-daylist__time {
     width: 1%;
     white-space: nowrap;
+    /* Hora, período e farol centralizados entre si */
+    text-align: center;
     color: #495057;
 }
 
 .activity-daylist__time-range,
 .activity-daylist__period {
     display: block;
+}
+
+/* Largura mínima só para o farol caber em uma linha quando o horário é curto ("08:00") */
+.activity-daylist__time-range {
+    min-width: 4.4rem;
 }
 
 .activity-daylist__period {
@@ -307,7 +314,7 @@ h5,
 .activity-daylist__graphic {
     width: 1%;
     padding-left: 0 !important;
-    padding-right: 0 !important;
+    padding-right: 0.45rem !important; /* respiro antes do menu ⋮ */
 }
 
 /* Ponto da esfera: mesmo marcador da lista do calendário (cor via sphere-colors.js) */
@@ -344,22 +351,28 @@ h5,
     font-size: 0.85em;
 }
 
-.activity-daylist__badges {
-    width: 1%;
-    white-space: nowrap;
-    text-align: right;
+/* Farol abaixo do horário. width: 0 + min-width: 100% faz o selo ocupar a largura do
+   horário sem alargar a coluna; texto longo ("MAIS DE 15 DIAS") quebra em duas linhas. */
+.activity-daylist__light {
+    display: block;
+    width: 0;
+    min-width: 100%;
+    margin-top: 0.25rem;
 }
 
-.activity-daylist__badges .badge + .badge,
-.activity-daylist__badges .c-dayprox + .badge {
-    margin-left: 0.3rem;
-}
-
-/* Farol e Status com largura mínima e texto centralizado: os selos formam colunas
-   alinhadas entre as linhas, com o texto no meio de cada selo */
-.activity-daylist__badges .c-dayprox .badge {
-    min-width: 7.5rem;
+.activity-daylist__light .badge {
+    display: block;
+    padding: 0.2em 0.3em;
+    font-size: 0.6rem;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
     text-align: center;
+    white-space: normal;
+}
+
+/* Farol AGORA (ponto pulsando ao lado do texto) */
+.activity-daylist__light .badge-now {
+    display: flex;
 }
 
 /* Status ao lado do Tipo de Ação (ex.: "Compromisso Pendente"), selo pequeno com as
@@ -390,7 +403,7 @@ h5,
     color: #6c757d;
 }
 
-/* Celular: farol e status um abaixo do outro; espaçamentos menores */
+/* Celular: espaçamentos menores */
 @media (max-width: 767.98px) {
     .activity-daylist__day-cushion {
         padding: 0.4rem 0.6rem;
@@ -409,15 +422,12 @@ h5,
         font-size: 0.75rem;
     }
 
-    .activity-daylist__badges {
-        white-space: normal;
+    .activity-daylist__time-range {
+        min-width: 4rem;
     }
 
-    .activity-daylist__badges .badge,
-    .activity-daylist__badges .c-dayprox {
-        display: block;
-        width: fit-content;
-        margin: 0 0 0.2rem auto !important;
+    .activity-daylist__light .badge {
+        font-size: 0.56rem;
     }
 }
 

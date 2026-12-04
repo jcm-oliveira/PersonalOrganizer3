@@ -1,8 +1,8 @@
 <%#
     Bloco Atividades Programadas da consulta: lista agrupada por dia, no mesmo visual da
     visão "Lista" do calendário (cabeçalho do dia com "Hoje", "Amanhã", "em N dias"...;
-    horário, ponto com a cor da Esfera da Vida e nome). Além do que o calendário mostra,
-    cada linha traz o farol, a Esfera da Vida, o Tipo de Ação com o status ao lado, a repetição, o
+    horário e nome, com o ponto da cor da Esfera da Vida no fim da linha). Além do que o calendário mostra,
+    cada linha traz o farol (abaixo do horário), a Esfera da Vida, o Tipo de Ação com o status ao lado, a repetição, o
     prazo final e o menu de ações. Atividades sem data ficam no fim, em "Sem data".
     Recebe: activities (já na ordem da próxima atividade e do horário).
 %>
@@ -41,17 +41,16 @@
     <caption class="sr-only">Atividades Programadas por dia</caption>
     <thead class="sr-only">
         <tr>
-            <th scope="col">Horário</th>
-            <th scope="col">Esfera da Vida</th>
+            <th scope="col">Horário e Farol</th>
             <th scope="col">Nome</th>
-            <th scope="col">Farol</th>
+            <th scope="col">Esfera da Vida</th>
             <th scope="col">Ações</th>
         </tr>
     </thead>
     <% if (activities.length === 0) { %>
         <tbody>
             <tr>
-                <td colspan="5" class="activity-daylist__empty">
+                <td colspan="4" class="activity-daylist__empty">
                     Nenhuma atividade encontrada com os filtros selecionados.
                 </td>
             </tr>
@@ -61,7 +60,7 @@
         <tbody>
             <%# Cabeçalho do dia (fica preso no topo ao rolar o bloco) %>
             <tr class="activity-daylist__day">
-                <th colspan="5" scope="colgroup">
+                <th colspan="4" scope="colgroup">
                     <div class="activity-daylist__day-cushion">
                         <% if (group.key) {
                             const { weekday, longDate } = dayParts(group.key);
@@ -85,7 +84,7 @@
                 const statusName = act.status_name || (act.status === 1 ? 'Ativo' : 'Inativo');
             %>
                 <tr class="activity-daylist__event"<% if (act.overdue_at) { %> data-overdue-at="<%= act.overdue_at %>"<% } %>>
-                    <!-- Horário (com o término, se houver duração) e período do dia -->
+                    <!-- Horário (com o término, se houver duração), período do dia e, abaixo, o farol -->
                     <td class="activity-daylist__time">
                         <% if (startTime) { %>
                             <span class="activity-daylist__time-range"><%= startTime %><% if (act.scheduled_end_time) { %> – <%= act.scheduled_end_time %><% } %></span>
@@ -95,12 +94,11 @@
                         <% if (startTime && periodText) { %>
                             <span class="activity-daylist__period" title="Período do dia"><span class="sr-only">Período do dia: </span><%= periodText %></span>
                         <% } %>
-                    </td>
-
-                    <!-- Ponto com a cor da Esfera da Vida (como no calendário) -->
-                    <td class="activity-daylist__graphic">
-                        <span class="activity-daylist__dot" title="<%= act.life_sphere || 'Sem Esfera da Vida' %>"
-                            <% if (act.life_sphere_color) { %>data-accent-color="<%= act.life_sphere_color %>"<% } %>></span>
+                        <%# Farol (ATRASADO, HOJE, AMANHÃ, dia da semana...): ajusta-se à largura do
+                            horário, sem alargar a coluna; o título ganha o espaço da antiga coluna %>
+                        <span class="c-dayprox activity-daylist__light" title="Farol">
+                            <span class="badge <%= act.traffic_light_class %>"><%= act.next_activity_day_label %></span>
+                        </span>
                     </td>
 
                     <!-- Nome, com Esfera da Vida, Tipo de Ação, repetição e prazo final abaixo -->
@@ -128,13 +126,10 @@
                         <% } %>
                     </td>
 
-                    <!-- Farol (ATRASADO, HOJE, AMANHÃ, dia da semana...); o Status fica ao lado do Tipo de Ação -->
-                    <td class="activity-daylist__badges">
-                        <span class="c-dayprox" title="Farol">
-                            <span class="badge <%= act.traffic_light_class %>">
-                                <%= act.next_activity_day_label %>
-                            </span>
-                        </span>
+                    <!-- Ponto com a cor da Esfera da Vida, no fim da linha (antes do menu "⋮") -->
+                    <td class="activity-daylist__graphic">
+                        <span class="activity-daylist__dot" title="<%= act.life_sphere || 'Sem Esfera da Vida' %>"
+                            <% if (act.life_sphere_color) { %>data-accent-color="<%= act.life_sphere_color %>"<% } %>></span>
                     </td>
 
                     <!-- Ações (menu "⋮") -->

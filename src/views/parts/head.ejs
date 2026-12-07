@@ -1,10 +1,19 @@
-<!DOCTYPE html>
-<html lang="pt-br">
+<%
+    // Tema: "light", "dark" ou "auto" (segue o sistema; ver src/middlewares/theme.js).
+    // Na escolha fixa o servidor já entrega o esquema; no automático, theme.js resolve
+    // antes de a página aparecer.
+    const theme = locals.theme || 'auto';
+    const colorScheme = theme === 'auto' ? null : theme;
+%><!DOCTYPE html>
+<html lang="pt-br" data-theme="<%= theme %>"<% if (colorScheme) { %> data-color-scheme="<%= colorScheme %>"<% } %>>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="csrf-token" content="<%= locals.csrfToken || '' %>">
     <title><%= title %> · 7lifes</title>
+    <meta name="color-scheme" content="light dark">
+    <!-- Tema (Claro/Escuro/Automático): carregado no <head> para não piscar a tela clara -->
+    <script src="/scripts/theme.js"></script>
     <link rel="icon" type="image/svg+xml" href="/images/logo-7lifes.svg">
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.3.1/dist/css/bootstrap.min.css"

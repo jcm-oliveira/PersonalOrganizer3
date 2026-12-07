@@ -13,6 +13,13 @@
         { resource: 'users', href: '/cms-User-Q', icon: 'fas fa-users', label: 'Usuários' },
         { resource: 'profiles', href: '/cms-AccessProfile-Q', icon: 'fas fa-user-shield', label: 'Perfis de Acesso' },
     ].filter((item) => canView(item.resource));
+    // Tema: Claro, Escuro ou Automático (acompanha o sistema). Ver public/scripts/theme.js
+    const themeOptions = [
+        { value: 'light', icon: 'fas fa-sun', label: 'Claro' },
+        { value: 'dark', icon: 'fas fa-moon', label: 'Escuro' },
+        { value: 'auto', icon: 'fas fa-desktop', label: 'Automático (sistema)' },
+    ];
+    const currentTheme = locals.theme || 'auto';
     const user = locals.currentUser;
     const initials = user
         ? user.name.trim().split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join('').toUpperCase()
@@ -108,6 +115,22 @@
                     <a class="dropdown-item" href="/minha-conta/senha">
                         <i class="fas fa-key text-muted mr-2" aria-hidden="true"></i> Alterar minha senha
                     </a>
+                    <%# Tema da interface (a opção escolhida fica marcada com ✓) %>
+                    <div class="dropdown-divider"></div>
+                    <h6 class="dropdown-header">Tema</h6>
+                    <div role="group" aria-label="Tema">
+                        <% themeOptions.forEach((opt) => { %>
+                            <button type="button" class="dropdown-item theme-option<%= opt.value === currentTheme ? ' theme-option--selected' : '' %>"
+                                role="menuitemradio" aria-checked="<%= opt.value === currentTheme ? 'true' : 'false' %>"
+                                data-theme-choice="<%= opt.value %>">
+                                <i class="<%= opt.icon %> text-muted theme-option__icon mr-2" aria-hidden="true"></i>
+                                <span><%= opt.label %><% if (opt.value === 'auto') { %>
+                                    <small class="d-block text-muted theme-option__system" data-theme-system></small><% } %></span>
+                                <i class="fas fa-check theme-option__check" aria-hidden="true"></i>
+                            </button>
+                        <% }) %>
+                    </div>
+                    <div class="dropdown-divider"></div>
                     <form method="post" action="/logout" class="m-0">
                         <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>">
                         <button type="submit" class="dropdown-item">

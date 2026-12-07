@@ -10,6 +10,7 @@ const { createPublicRoutes } = require("./routes/authRoutes");
 const { loadCurrentUser } = require("./middlewares/auth");
 const { exposeCsrfToken, csrfProtection } = require("./middlewares/csrf");
 const { notFound, errorHandler } = require("./middlewares/errorHandlers");
+const { exposeTheme } = require("./middlewares/theme");
 
 const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000; // 8 horas sem uso encerram a sessão
 
@@ -41,7 +42,7 @@ function createApp(options = {}) {
 
     const app = express();
 
-    app.set('trust proxy', 1);
+    app.set("trust proxy", 1);
 
     app.set("view engine", "ejs");
     app.set("views", path.join(__dirname, "views"));
@@ -66,6 +67,7 @@ function createApp(options = {}) {
     app.use(express.static(path.join(__dirname, "..", "public")));
     app.use(express.urlencoded({ extended: false }));
     app.use(express.json());
+    app.use(exposeTheme);
 
     // Sessão de login (docs/ARQUITETURA.md, seção 13.2)
     app.use(
